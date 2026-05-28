@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>신기한 우산가게</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (for icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Jua, Gaegu) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Gaegu', 'Jua', sans-serif;
+            background-color: #f0fdf4; /* 연한 초록빛 숲속 느낌 */
+            overflow-x: hidden;
+            touch-action: none; /* 전자칠판 드래그 시 브라우저 스크롤 발생 방지 */
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 구름 둥실둥실 애니메이션 */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating-cloud {
+            animation: float 4s ease-in-out infinite;
+        }
+        /* 이모지 낙하 애니메이션 효과 */
+        @keyframes fall {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        .falling-item {
+            position: absolute;
+            animation: fall var(--fall-duration) linear forwards;
+            pointer-events: none;
+            z-index: 10;
+            will-change: transform, opacity;
+        }
+        /* 놀이터 드래그 배경 판 */
+        #playground {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 480px;
+            background: radial-gradient(circle, #f0fdf4 40%, #dcfce7 100%);
+            border: 6px dashed #86efac;
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: inset 0 8px 16px rgba(0,0,0,0.05);
+        }
+        /* 드래그 가능한 일체형 그래픽 세트 */
+        #draggable-assembly {
+            position: absolute;
+            top: calc(50% - 150px);
+            left: calc(50% - 110px);
+            width: 220px;
+            height: 300px;
+            cursor: grab;
+            touch-action: none;
+            transition: transform 0.1s ease-out;
+            z-index: 20;
+        }
+        #draggable-assembly:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between text-gray-800 select-none">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-amber-100 border-b-4 border-amber-200 p-4 shadow-sm z-30">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3 mx-auto">
+                <span class="text-4xl">🌂</span>
+                <h1 class="text-4.5xl md:text-4xl font-jua text-amber-800 tracking-wider">신기한 우산가게</h1>
+                <span class="text-4xl">🐷</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 플레이 그라운드 -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 relative flex flex-col items-center justify-start">
+        
+        <!-- 하늘에서 쏟아질 이모지 보관통 (돼지 정면으로 비가 내리도록 z-50 적용) -->
+        <div id="falling-container" class="absolute inset-0 overflow-hidden pointer-events-none z-50"></div>
+
+        <!-- 배경 장식 하늘 구름 -->
+        <div class="absolute top-10 left-10 text-6xl opacity-20 floating-cloud pointer-events-none">☁️</div>
+        <div class="absolute top-24 right-16 text-8xl opacity-20 floating-cloud pointer-events-none" style="animation-delay: 1.5s;">☁️</div>
+
+        <!-- ================= PAGE 1: 우산 꾸미기 및 메뉴판 페이지 ================= -->
+        <div id="page-design" class="w-full flex flex-col items-center z-20">
+            <!-- 친절한 상단 안내판 -->
+            <div class="w-full bg-white/95 backdrop-blur-sm rounded-3xl p-5 shadow-xl border-4 border-amber-300 text-center mb-6">
+                <p class="text-2xl md:text-3xl text-amber-900 font-bold mb-2">
+                    어서오세요! 신기한 우산가게입니다! 🌂
+                </p>
+                <p class="text-lg md:text-xl text-amber-800">
+                    우산 메뉴판에서 마음에 드는 그림을 골라 우산을 예쁘게 꾸며보세요!
+                </p>
+            </div>
+
+            <!-- 신기한 우산 가게 메뉴판 (30가지 단어) -->
+            <div class="w-full bg-white/95 rounded-3xl p-6 shadow-xl border-4 border-amber-300">
+                <div class="text-center border-b-4 border-dashed border-amber-200 pb-3 mb-6 flex flex-col items-center">
+                    <h2 class="text-3xl font-jua text-amber-900 mb-2">📜 신기한 우산가게 메뉴판 📜</h2>
+                    <p class="text-amber-700 text-lg mb-4">원하는 무늬를 터치하면 우산에 그림이 새겨져요!</p>
+                    
+                    <!-- 현재 선택된 무늬 실시간 미리보기 (가운데 배치) -->
+                    <div class="flex justify-center items-center gap-2 bg-amber-50 py-2.5 px-6 rounded-2xl border-2 border-amber-200 inline-flex shadow-sm">
+                        <span class="text-lg font-bold text-amber-900">선택된 우산 무늬 :</span>
+                        <span id="preview-badge" class="bg-blue-100 border-2 border-blue-400 px-5 py-1 rounded-full font-jua text-2xl text-blue-700 animate-pulse">
+                            🐷 돼지
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 카테고리별 정렬 -->
+                <div class="space-y-6">
+                    <!-- 1. 기본 메뉴 -->
+                    <div>
+                        <h4 class="text-xl font-bold text-amber-800 mb-2 border-l-4 border-amber-500 pl-2">⭐ 기본 신기한 우산</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <button onclick="selectPreset('초밥', '🍣', 'green')" class="menu-item-btn bg-emerald-50 hover:bg-emerald-100 active:scale-95 border-2 border-emerald-300 rounded-2xl p-3 text-lg flex flex-col items-center gap-1 transition">
+                                <span class="text-4xl">🍣</span> <span class="font-bold text-emerald-950">초밥 우산</span>
+                            </button>
+                            <button onclick="selectPreset('돼지', '🐷', 'pink')" class="menu-item-btn bg-pink-50 hover:bg-pink-100 active:scale-95 border-2 border-pink-300 rounded-2xl p-3 text-lg flex flex-col items-center gap-1 transition">
+                                <span class="text-4xl">🐷</span> <span class="font-bold text-pink-950">돼지 우산</span>
+                            </button>
+                            <button onclick="selectPreset('유령', '👻', 'purple')" class="menu-item-btn bg-purple-50 hover:bg-purple-100 active:scale-95 border-2 border-purple-300 rounded-2xl p-3 text-lg flex flex-col items-center gap-1 transition">
+                                <span class="text-4xl">👻</span> <span class="font-bold text-purple-950">유령 우산</span>
+                            </button>
+                            <button onclick="selectPreset('빵', '🍞', 'amber')" class="menu-item-btn bg-amber-50 hover:bg-amber-100 active:scale-95 border-2 border-amber-300 rounded-2xl p-3 text-lg flex flex-col items-center gap-1 transition">
+                                <span class="text-4xl">🍞</span> <span class="font-bold text-amber-950">빵 우산</span>
+                            </button>
+                            <button onclick="selectPreset('돈', '💵', 'yellow')" class="menu-item-btn bg-yellow-50 hover:bg-yellow-100 active:scale-95 border-2 border-yellow-300 rounded-2xl p-3 text-lg flex flex-col items-center gap-1 transition">
+                                <span class="text-4xl">💵</span> <span class="font-bold text-yellow-950">돈 우산</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2. 달콤한 간식 메뉴 -->
+                    <div>
+                        <h4 class="text-lg font-bold text-pink-700 mb-2 border-l-4 border-pink-500 pl-2">🍭 달콤 달콤 간식 우산</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                            <button onclick="selectPreset('딸기', '🍓', 'red')" class="menu-item-btn bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🍓</span> 딸기
+                            </button>
+                            <button onclick="selectPreset('사탕', '🍬', 'pink')" class="menu-item-btn bg-pink-50 hover:bg-pink-100 active:scale-95 border border-pink-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🍬</span> 사탕
+                            </button>
+                            <button onclick="selectPreset('초콜릿', '🍫', 'amber')" class="menu-item-btn bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🍫</span> 초콜릿
+                            </button>
+                            <button onclick="selectPreset('아이스크림', '🍦', 'purple')" class="menu-item-btn bg-purple-50 hover:bg-purple-100 active:scale-95 border border-purple-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🍦</span> 아이스크림
+                            </button>
+                            <button onclick="selectPreset('도넛', '🍩', 'pink')" class="menu-item-btn bg-pink-50 hover:bg-pink-100 active:scale-95 border border-pink-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🍩</span> 도넛
+                            </button>
+                            <button onclick="selectPreset('케이크', '🍰', 'red')" class="menu-item-btn bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🍰</span> 케이크
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. 귀여운 동물 동물 -->
+                    <div>
+                        <h4 class="text-lg font-bold text-green-700 mb-2 border-l-4 border-green-500 pl-2">🦁 숲속 귀여운 동물 우산</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                            <button onclick="selectPreset('고양이', '🐱', 'yellow')" class="menu-item-btn bg-yellow-50 hover:bg-yellow-100 active:scale-95 border border-yellow-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🐱</span> 고양이
+                            </button>
+                            <button onclick="selectPreset('강아지', '🐶', 'amber')" class="menu-item-btn bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🐶</span> 강아지
+                            </button>
+                            <button onclick="selectPreset('토끼', '🐰', 'pink')" class="menu-item-btn bg-pink-50 hover:bg-pink-100 active:scale-95 border border-pink-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🐰</span> 토끼
+                            </button>
+                            <button onclick="selectPreset('공룡', '🦖', 'green')" class="menu-item-btn bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🦖</span> 공룡
+                            </button>
+                            <button onclick="selectPreset('곰', '🐻', 'amber')" class="menu-item-btn bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🐻</span> 곰인형
+                            </button>
+                            <button onclick="selectPreset('병아리', '🐥', 'yellow')" class="menu-item-btn bg-yellow-50 hover:bg-yellow-100 active:scale-95 border border-yellow-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🐥</span> 병아리
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. 부릉부릉 탈것 -->
+                    <div>
+                        <h4 class="text-lg font-bold text-blue-700 mb-2 border-l-4 border-blue-500 pl-2">🚀 씽씽 신기한 탈것 우산</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                            <button onclick="selectPreset('자동차', '🚗', 'red')" class="menu-item-btn bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🚗</span> 자동차
+                            </button>
+                            <button onclick="selectPreset('경찰차', '🚓', 'blue')" class="menu-item-btn bg-blue-50 hover:bg-blue-100 active:scale-95 border border-blue-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🚓</span> 경찰차
+                            </button>
+                            <button onclick="selectPreset('소방차', '🚒', 'red')" class="menu-item-btn bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🚒</span> 소방차
+                            </button>
+                            <button onclick="selectPreset('기차', '🚂', 'purple')" class="menu-item-btn bg-purple-50 hover:bg-purple-100 active:scale-95 border border-purple-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🚂</span> 기차
+                            </button>
+                            <button onclick="selectPreset('비행기', '✈️', 'blue')" class="menu-item-btn bg-blue-50 hover:bg-blue-100 active:scale-95 border border-blue-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>✈️</span> 비행기
+                            </button>
+                            <button onclick="selectPreset('우주선', '🚀', 'purple')" class="menu-item-btn bg-purple-50 hover:bg-purple-100 active:scale-95 border border-purple-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🚀</span> 우주선
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 5. 상상 가득 재미난 것 -->
+                    <div>
+                        <h4 class="text-lg font-bold text-purple-700 mb-2 border-l-4 border-purple-500 pl-2">✨ 하늘을 나는 장난감과 마법</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                            <button onclick="selectPreset('별', '⭐', 'yellow')" class="menu-item-btn bg-yellow-50 hover:bg-yellow-100 active:scale-95 border border-yellow-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>⭐</span> 반짝이 별
+                            </button>
+                            <button onclick="selectPreset('하트', '❤️', 'red')" class="menu-item-btn bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>❤️</span> 사랑 하트
+                            </button>
+                            <button onclick="selectPreset('풍선', '🎈', 'pink')" class="menu-item-btn bg-pink-50 hover:bg-pink-100 active:scale-95 border border-pink-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🎈</span> 알록풍선
+                            </button>
+                            <button onclick="selectPreset('선물', '🎁', 'red')" class="menu-item-btn bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🎁</span> 선물상자
+                            </button>
+                            <button onclick="selectPreset('눈송이', '❄️', 'blue')" class="menu-item-btn bg-blue-50 hover:bg-blue-100 active:scale-95 border border-blue-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>❄️</span> 하얀 눈송이
+                            </button>
+                            <button onclick="selectPreset('꽃', '🌸', 'pink')" class="menu-item-btn bg-pink-50 hover:bg-pink-100 active:scale-95 border border-pink-200 rounded-xl p-3 text-md flex items-center justify-center gap-1 transition">
+                                <span>🌸</span> 이쁜 꽃잎
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 페이지 이동 대형 버튼 -->
+                <div class="mt-8 text-center flex justify-center">
+                    <button onclick="goToGamePage()" class="w-full sm:w-auto bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-jua text-3xl py-6 px-16 rounded-2xl shadow-xl transform active:scale-95 transition-all duration-150 border-b-8 border-emerald-800">
+                        🌂 이 우산 들고 가기! (출발!)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= PAGE 2: 우산 펼치기 실제 게임화면 ================= -->
+        <div id="page-play" class="w-full hidden flex flex-col items-center justify-start z-20">
+            
+            <!-- 상단 바 (정확한 대칭 및 가운데 정렬 설계) -->
+            <div class="w-full max-w-2xl flex flex-col sm:flex-row justify-between items-center bg-white/95 rounded-2xl p-4 border-4 border-amber-300 shadow-md mb-8 gap-4 mx-auto">
+                <button onclick="goToDesignPage()" class="bg-amber-500 hover:bg-amber-600 text-white font-jua text-xl py-3 px-6 rounded-xl shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i> 가게로 돌아가기
+                </button>
+                
+                <div class="bg-blue-50 border-2 border-blue-400 px-6 py-2 rounded-full text-2xl font-bold flex items-center gap-2 shadow-sm">
+                    <span>지금 펴진 우산:</span>
+                    <span id="game-pattern-display" class="text-blue-600 font-jua text-3xl">🐷 돼지</span>
+                </div>
+            </div>
+
+            <!-- 중앙 플레이그라운드 보드판 (돼지를 드래그해서 움직일 수 있는 독립 영역) -->
+            <div id="playground" class="flex items-center justify-center relative mx-auto mb-6">
+                
+                <div class="absolute top-4 left-4 bg-sky-200/50 text-sky-800 font-bold px-3 py-1 rounded-full text-lg pointer-events-none">
+                    👉 돼지를 터치해서 이리저리 이사시켜보세요!
+                </div>
+
+                <!-- [일체형 드래그 어셈블리] : 우산대, 천, 돼지 캐릭터가 단 1px의 오차도 없이 결합된 완벽한 모듈 -->
+                <div id="draggable-assembly" class="select-none">
+                    <svg class="w-full h-full filter drop-shadow-xl select-none" viewBox="0 0 200 240">
+                        <!-- 1. 우산대 & 우산살 (x=100을 축으로 하여 수직 고정) -->
+                        <!-- 우산대 (봉) : y=40 에서 y=170 까지 -->
+                        <line x1="100" y1="40" x2="100" y2="175" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+                        <!-- 우산 손잡이 J 모양 (y=175 에서 시작) -->
+                        <path d="M 100 175 Q 85 175 85 185 Q 85 195 100 195" fill="none" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+
+                        <!-- 2. 펼쳐진 우산 천 디자인 (기본적으로 노출) -->
+                        <g id="umbrella-svg-opened" class="transition-all duration-300">
+                            <!-- 우산 천 돔 형태 -->
+                            <path id="umbrella-canopy-fill" d="M 30 90 Q 100 20 170 90 Q 142.5 82 115 90 Q 100 82 85 90 Q 57.5 82 30 90 Z" fill="#fbcfe8" stroke="#db2777" stroke-width="3"/>
+                            <!-- 꼭대기 finial 장식 -->
+                            <circle cx="100" cy="30" r="4.5" fill="#db2777" />
+                            <!-- 우산 내부 무늬 이모지 텍스트 (완벽한 중앙 정렬) -->
+                            <text x="100" y="65" id="umbrella-svg-icon" font-size="24" font-weight="bold" text-anchor="middle" dominant-baseline="middle">🐷</text>
+                        </g>
+
+                        <!-- 3. 접힌 우산 천 디자인 (처음엔 숨김) -->
+                        <g id="umbrella-svg-closed" class="hidden transition-all duration-300">
+                            <!-- 접힌 슬림 천 디자인 (우산대에 결착되도록 수학적 수치 조정) -->
+                            <path id="umbrella-closed-fill" d="M 100 35 L 82 92 Q 100 86 118 92 Z" fill="#fbcfe8" stroke="#db2777" stroke-width="3"/>
+                            <!-- 우산 고정용 띠 -->
+                            <line x1="86" y1="65" x2="114" y2="65" stroke="#db2777" stroke-width="3" />
+                            <!-- 우산 꼭대기 연장살 -->
+                            <line x1="100" y1="35" x2="100" y2="22" stroke="#db2777" stroke-width="3" stroke-linecap="round" />
+                        </g>
+
+                        <!-- 4. 아기 돼지 캐릭터 디자인 (y=160 부근에 정가운데 배치) -->
+                        <g id="pig-graphics">
+                            <!-- 돼지 귀 -->
+                            <path d="M 80 142 Q 68 122 84 126 Z" fill="#f9a8d4" stroke="#f472b6" stroke-width="2.5" />
+                            <path d="M 120 142 Q 132 122 116 126 Z" fill="#f9a8d4" stroke="#f472b6" stroke-width="2.5" />
+
+                            <!-- 돼지 얼굴 타원형 -->
+                            <ellipse cx="100" cy="155" rx="30" ry="24" fill="#f9a8d4" stroke="#f472b6" stroke-width="3" />
+
+                            <!-- 두 눈 -->
+                            <circle cx="90" cy="150" r="3" fill="#000" />
+                            <circle cx="110" cy="150" r="3" fill="#000" />
+
+                            <!-- 돼지코 수평 타원형 -->
+                            <ellipse cx="100" cy="162" rx="12" ry="8" fill="#f472b6" stroke="#db2777" stroke-width="2" />
+                            <!-- 콧구멍 -->
+                            <circle cx="96" cy="162" r="2" fill="#be185d" />
+                            <circle cx="104" cy="162" r="2" fill="#be185d" />
+
+                            <!-- 볼 터치 핑크 구형 -->
+                            <circle cx="78" cy="158" r="4.5" fill="#fecdd3" opacity="0.9" />
+                            <circle cx="122" cy="158" r="4.5" fill="#fecdd3" opacity="0.9" />
+
+                            <!-- 돼지 멜빵 바지 옷 -->
+                            <path d="M 76 176 Q 100 172 124 176 L 120 205 Q 100 210 80 205 Z" fill="#60a5fa" stroke="#2563eb" stroke-width="3" />
+
+                            <!-- 왼쪽 손 -->
+                            <circle cx="72" cy="180" r="6" fill="#f9a8d4" stroke="#f472b6" stroke-width="2" />
+                            <!-- 오른쪽 손 (우산대를 움켜쥐고 있는 오른손 구형 연출) -->
+                            <circle cx="100" cy="169" r="7" fill="#f9a8d4" stroke="#f472b6" stroke-width="2.5" />
+                        </g>
+                    </svg>
+                </div>
+
+            </div>
+
+            <!-- 하단 조작 영역 (우산 열기 / 닫기 - 대형 버튼) - mx-auto 및 max-w를 통한 강제 중앙정렬 -->
+            <div class="mt-2 flex gap-6 w-full max-w-md justify-center mx-auto items-center">
+                <button id="btn-open" onclick="openUmbrella()" class="flex-1 font-jua text-4xl bg-blue-500 hover:bg-blue-600 active:scale-95 text-white py-6 px-6 rounded-3xl shadow-lg border-b-8 border-blue-700 transition flex items-center justify-center gap-2">
+                    🌂 펼치기!
+                </button>
+                <button id="btn-close" onclick="closeUmbrella()" class="flex-1 font-jua text-4xl bg-rose-500 hover:bg-rose-600 active:scale-95 text-white py-6 px-6 rounded-3xl shadow-lg border-b-8 border-rose-700 transition flex items-center justify-center gap-2">
+                    ⛱️ 접기!
+                </button>
+            </div>
+
+            <!-- 하단 설명 배너 - 한가운데 배치 보장 -->
+            <div class="w-full max-w-xl mx-auto mt-6 text-center flex justify-center items-center">
+                <p class="text-xl md:text-2xl font-bold text-amber-900 bg-amber-100 border-4 border-dashed border-amber-300 px-8 py-3.5 rounded-3xl animate-pulse inline-block">
+                    🌟 하늘 위에서 가득 쏟아지는 이모지 마술을 만나보세요!
+                </p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 하단 푸터 -->
+    <footer class="bg-amber-100 border-t-4 border-amber-200 p-4 text-center z-10">
+        <div class="max-w-4xl mx-auto">
+            <p class="text-lg font-bold text-amber-800">
+                📖 그림책 『신기한 우산가게』 (미야니시 타츠야 글/그림)
+            </p>
+        </div>
+    </footer>
+
+    <!-- 토스트 메시지 알림용 엘리먼트 -->
+    <div id="toast" class="fixed bottom-28 left-1/2 transform -translate-x-1/2 bg-gray-800/95 text-white text-xl px-6 py-3 rounded-full shadow-lg z-50 pointer-events-none opacity-0 transition-opacity duration-300 font-jua">
+        알림 메시지
+    </div>
+
+    <!-- 스크립트 엔진 -->
+    <script>
+        // 1. 상태 변수 설정
+        let currentPatternName = "돼지";
+        let currentPatternIcon = "🐷";
+        let currentThemeColor = "pink"; 
+        let isUmbrellaOpen = true; 
+        let spawnInterval = null;
+
+        // 테마 색상 맵 (우산 천 칼라)
+        const themeColors = {
+            pink: { fill: '#fbcfe8', stroke: '#db2777' }, // 돼지 등
+            green: { fill: '#bbf7d0', stroke: '#16a34a' }, // 초밥, 오이, 공룡 등
+            purple: { fill: '#e9d5ff', stroke: '#7c3aed' }, // 유령, 밤 등
+            amber: { fill: '#fde68a', stroke: '#d97706' }, // 빵, 과자, 초콜릿 등
+            yellow: { fill: '#fef08a', stroke: '#ca8a04' }, // 돈, 보석, 별 등
+            blue: { fill: '#bfdbfe', stroke: '#2563eb' }, // 비, 경찰차, 눈송이 등
+            red: { fill: '#fecaca', stroke: '#dc2626' }, // 딸기, 자동차, 소방차, 하트 등
+            default: { fill: '#e2e8f0', stroke: '#475569' } 
+        };
+
+        // 2. 효과음 생성기 (Web Audio API 사용)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'open') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } else if (type === 'close') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.25);
+                } else if (type === 'pop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.08);
+                } else if (type === 'drop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(200 + Math.random() * 200, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.05);
+                }
+            } catch (e) {
+                console.log("Audio block/unsupported:", e);
+            }
+        }
+
+        // 3. 드래그 로직 구현
+        const playground = document.getElementById('playground');
+        const dragItem = document.getElementById('draggable-assembly');
+        
+        let isDragging = false;
+        let startX, startY;
+        let currentX = 0, currentY = 0;
+
+        dragItem.addEventListener('pointerdown', dragStart);
+        window.addEventListener('pointermove', dragMove);
+        window.addEventListener('pointerup', dragEnd);
+
+        function dragStart(e) {
+            isDragging = true;
+            // 아이템의 중심 좌표 혹은 상대 오프셋 계산
+            startX = e.clientX - currentX;
+            startY = e.clientY - currentY;
+            dragItem.setPointerCapture(e.pointerId);
+        }
+
+        function dragMove(e) {
+            if (!isDragging) return;
+            
+            let newX = e.clientX - startX;
+            let newY = e.clientY - startY;
+
+            // 바운더리 박스 검사 (플레이그라운드를 이탈하지 않도록 바운딩 로직 설정)
+            const playRect = playground.getBoundingClientRect();
+            const itemWidth = 220;
+            const itemHeight = 300;
+            
+            // 허용 오프셋 한계치 설정 (중앙 좌표 기준)
+            const limitX = (playRect.width / 2) - (itemWidth / 2) + 20;
+            const limitY = (playRect.height / 2) - (itemHeight / 2) + 20;
+
+            if (newX < -limitX) newX = -limitX;
+            if (newX > limitX) newX = limitX;
+            if (newY < -limitY) newY = -limitY;
+            if (newY > limitY) newY = limitY;
+
+            currentX = newX;
+            currentY = newY;
+
+            dragItem.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+        }
+
+        function dragEnd(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            dragItem.releasePointerCapture(e.pointerId);
+        }
+
+        // 위치 초기화 헬퍼
+        function resetPosition() {
+            currentX = 0;
+            currentY = 0;
+            dragItem.style.transform = `translate3d(0px, 0px, 0)`;
+        }
+
+        // 4. 페이지 이동
+        function goToGamePage() {
+            document.getElementById('page-design').classList.add('hidden');
+            // flex를 유지하기 위해 기존 remove/add 방식을 flex-col 수동 제어로 대응
+            document.getElementById('page-play').style.display = 'flex';
+            isUmbrellaOpen = false; 
+            resetPosition(); // 위치 리셋 후 오픈
+            openUmbrella();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goToDesignPage() {
+            stopFallingLoop();
+            clearAllFallingItems();
+            document.getElementById('page-play').style.display = 'none';
+            document.getElementById('page-design').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 5. 프리셋 터치 선택
+        function selectPreset(name, icon, colorTheme) {
+            currentPatternName = name;
+            currentPatternIcon = icon;
+            currentThemeColor = colorTheme;
+            
+            updateUmbrellaVisuals();
+            playSound('pop');
+            showToast(`우산에 '${name}' 무늬를 새겼어요!`);
+        }
+
+        // 6. 우산 연출 동기화
+        function updateUmbrellaVisuals() {
+            document.getElementById('preview-badge').innerHTML = `${currentPatternIcon} ${currentPatternName}`;
+            document.getElementById('game-pattern-display').innerHTML = `${currentPatternIcon} ${currentPatternName}`;
+            
+            const canopy = document.getElementById('umbrella-canopy-fill');
+            const closedCanopy = document.getElementById('umbrella-closed-fill');
+            const colors = themeColors[currentThemeColor] || themeColors.default;
+            
+            if (canopy) {
+                canopy.setAttribute('fill', colors.fill);
+                canopy.setAttribute('stroke', colors.stroke);
+            }
+            if (closedCanopy) {
+                closedCanopy.setAttribute('fill', colors.fill);
+                closedCanopy.setAttribute('stroke', colors.stroke);
+            }
+
+            const textNode = document.getElementById('umbrella-svg-icon');
+            if (textNode) {
+                textNode.textContent = currentPatternIcon;
+            }
+        }
+
+        // 7. 우산 펴기
+        function openUmbrella() {
+            if (isUmbrellaOpen) return;
+
+            isUmbrellaOpen = true;
+            playSound('open');
+
+            const opened = document.getElementById('umbrella-svg-opened');
+            const closed = document.getElementById('umbrella-svg-closed');
+            opened.classList.remove('hidden');
+            closed.classList.add('hidden');
+
+            const wrapper = document.getElementById('draggable-assembly');
+            wrapper.classList.remove('umbrella-open-anim');
+            void wrapper.offsetWidth; 
+            wrapper.classList.add('umbrella-open-anim');
+
+            startFallingLoop();
+            showToast(`우산이 열렸어요! ${currentPatternIcon} 이(가) 쏟아집니다!`);
+        }
+
+        // 8. 우산 접기
+        function closeUmbrella() {
+            if (!isUmbrellaOpen) return;
+
+            isUmbrellaOpen = false;
+            playSound('close');
+
+            const opened = document.getElementById('umbrella-svg-opened');
+            const closed = document.getElementById('umbrella-svg-closed');
+            opened.classList.add('hidden');
+            closed.classList.remove('hidden');
+
+            stopFallingLoop();
+            clearAllFallingItems();
+            showToast("우산을 접으니 모두 흔적도 없이 사라졌어요!");
+        }
+
+        // 9. 오로지 이모지만 쏟아지는 단일 요소 생성 로직
+        function createSingleFallingItem() {
+            if (!isUmbrellaOpen) return;
+
+            const container = document.getElementById('falling-container');
+            if (!container) return;
+
+            const item = document.createElement('div');
+            item.className = 'falling-item select-none';
+            item.textContent = currentPatternIcon;
+            
+            // 대형 크기 설정 (교실 멀리서도 돋보이도록 설계)
+            const randomSize = Math.floor(Math.random() * 35) + 65;
+            item.style.fontSize = `${randomSize}px`;
+
+            // 가로 좌표 (0 ~ 95%)
+            const leftPos = Math.random() * 95;
+            item.style.left = `${leftPos}%`;
+            item.style.top = `-120px`;
+
+            // 속도 배정 (1.2초 ~ 2.7초로 빠르게 쏟아지게 단축)
+            const duration = Math.random() * 1.5 + 1.2;
+            item.style.setProperty('--fall-duration', `${duration}s`);
+
+            if (Math.random() < 0.15) {
+                playSound('drop');
+            }
+
+            container.appendChild(item);
+
+            // 소멸 소거 처리
+            setTimeout(() => {
+                if (item && item.parentNode === container) {
+                    container.removeChild(item);
+                }
+            }, duration * 1000);
+        }
+
+        // 10. 생성 루프 제어 (이모지가 엄청 쏟아지는 폭우 연출!)
+        function startFallingLoop() {
+            stopFallingLoop();
+            
+            spawnInterval = setInterval(() => {
+                // 한 번에 3개에서 5개씩 힘차게 쏟아지도록 변경
+                const count = Math.floor(Math.random() * 3) + 3;
+                for (let i = 0; i < count; i++) {
+                    createSingleFallingItem();
+                }
+            }, 150); // 주기를 150ms로 더 빠르게 가속
+        }
+
+        function stopFallingLoop() {
+            if (spawnInterval) {
+                clearInterval(spawnInterval);
+                spawnInterval = null;
+            }
+        }
+
+        function clearAllFallingItems() {
+            const container = document.getElementById('falling-container');
+            if (container) {
+                container.innerHTML = "";
+            }
+        }
+
+        // 11. 토스트 알림창 관리
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+
+            toast.textContent = message;
+            toast.style.opacity = '1';
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            
+            toastTimeout = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 1800);
+        }
+    </script>
+</body>
+</html>
